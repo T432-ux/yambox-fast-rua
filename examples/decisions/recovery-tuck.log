@@ -1,0 +1,15 @@
+(0, 47, 0, 1.58) q2 1.888 1.834 error 0.0456 retract other 0.0235 eff 11.67 q4max -0.075
+(0, 45, 0, 1.58) q2 1.888 1.855 error 0.0456 retract other 0.0233 eff 11.19 q4max -0.075
+(0.004, 40, 0, 1.58) q2 1.875 1.919 error 0.04729 retract other 0.0233 eff 11.81 q4max -0.075
+(0, 42.3, 0, 1.58) q2 1.888 1.888 error 0.04563 retract other 0.0233 eff 11.2 q4max -0.075
+(0, 40, 0, 1.58) q2 1.888 1.919 error 0.04703 retract other 0.0233 eff 11.71 q4max -0.075
+(0, 49, 0, 1.58) q2 1.888 1.814 error 0.04567 retract other 0.0236 eff 13.09 q4max -0.075
+(0.004, 45, 0, 1.58) q2 1.875 1.855 error 0.04508 retract other 0.0234 eff 11.0 q4max -0.075
+(0.004, 42.3, 0, 1.58) q2 1.875 1.888 error 0.04574 retract other 0.0233 eff 11.24 q4max -0.075
+(0.004, 47, 0, 1.58) q2 1.875 1.834 error 0.04508 retract other 0.0235 eff 10.99 q4max -0.075
+(0.004, 49, 0, 1.58) q2 1.875 1.814 error 0.04503 retract other 0.0236 eff 11.98 q4max -0.075
+(0.007, 40, 0, 1.58) q2 1.866 1.919 error 0.04729 retract other 0.0233 eff 11.81 q4max -0.075
+(0.007, 42.3, 0, 1.58) q2 1.866 1.888 error 0.04587 retract other 0.0233 eff 11.28 q4max -0.075
+(0.007, 49, 0, 1.58) q2 1.866 1.814 error 0.04513 retract other 0.0236 eff 12.13 q4max -0.075
+(0.007, 45, 0, 1.58) q2 1.866 1.855 error 0.04515 retract other 0.0233 eff 11.03 q4max -0.075
+(0.007, 47, 0, 1.58) q2 1.866 1.834 error 0.04514 retract other 0.0235 eff 11.02 q4max -0.075

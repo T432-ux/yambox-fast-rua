@@ -1,0 +1,57 @@
+{
+  "harness": "76cde4285fe89b47512dc12028fde914704b1dfa",
+  "model": "Haodong082399/Fast-RUA-27B-RL",
+  "inference": {
+    "model": "rua-qwen38-27b",
+    "reasoning_effort": null,
+    "max_tokens": 256,
+    "tool_choice": "auto",
+    "request_timeout_s": 90,
+    "stream": false
+  },
+  "packet_sha256": "48a6c41a462bedf4946c1b63a8b17014eccb9cec29630ab49088de877bbe445a",
+  "task": "先用右手把右边的面包放到碗里然后复位右手，再用左手把左边面包放到碗里然后复位左手。复位指回到各自本次开始时的关节位置和夹爪开度。",
+  "feedback": "Both arms in starting position, no actions taken.",
+  "started_ns": 1797846696293563148,
+  "system": "You are Fast-RUA controlling a dual-arm YAM Box. Observe and decide the next single action.\nYou get a fresh set of three RGB cameras and a gridded detail of the head view. The head view\nis 640x480. The grid uses the original head pixel coordinates, x right, y down. Each wrist\nhas a different viewpoint. Read the scene and the user's instruction. Use the python tool\nwith exactly one literal call to the local proposal API. No imports, assignments or commentary.\nrobot.pickup_plan(arm, object_xy, destination_xy, restore=True) proposes picking a visible\nitem using arm ('right' or 'left'), placing it at a destination and returning to the arm's\ninitial measured pose and opening. Use pixel tuples (x, y) of integers in the original head\nview, inside the item and at the center of the destination receptacle. Do not use 0-1000\ncoordinates. The local skill fits depth and geometry, checks feasibility, and monitors\ncontact and lift. Do not pick something already in the destination. Propose only ONE arm.\nIf the whole task is already satisfied, call robot.verify(number_of_items_in_bowl).\nIf uncertain or there is no permitted move, use the finish tool with status stuck.\nYou cannot command joints. An accepted proposal needs independent validation before execution.",
+  "motion_sent": false,
+  "pictures": [
+    {
+      "caption": "head, 640 x 480",
+      "sha256": "c2589fd2ce326fcf7d0b2440670abc07007d83cfd45e615e3a7105a6f53b3a52"
+    },
+    {
+      "caption": "left_wrist, 640 x 480",
+      "sha256": "9b50c77466428e2ee8dc0384442df7ebeec5a3b3d1e64d0f8ce1ceec07441373"
+    },
+    {
+      "caption": "right_wrist, 640 x 480",
+      "sha256": "04e476197a8b90d58924c836a67df7c57a104a158848216001ec7fea7af77024"
+    },
+    {
+      "caption": "head detail, grid in original head pixel coordinates",
+      "sha256": "3b24db78f3e7e90822dd63750ed5f509ce633be463058ed25644acd62148dd12"
+    }
+  ],
+  "request_sha256": "b7e80f9238c675fd3d1a5870015f3a44a65ade109a205a19dcd1cabb4e59da69",
+  "seconds": 0.816422172007151,
+  "usage": {
+    "prompt": 2123,
+    "completion": 56,
+    "cached": 2119,
+    "reasoning": 0
+  },
+  "finish": "tool_calls",
+  "calls": [
+    {
+      "type": "function",
+      "function": {
+        "name": "python",
+        "arguments": "{\"code\":\"print(robot.pickup_plan('right', (448, 290), (329, 290), restore=True))\"}"
+      },
+      "id": "gkeq4JvJ0385YGziTVLGJtkGvxNeQLry"
+    }
+  ],
+  "rejected": "ValueError: Only one direct robot proposal is allowed",
+  "finished_ns": 1797846697110745447
+}

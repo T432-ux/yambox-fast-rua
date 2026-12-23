@@ -1,0 +1,7 @@
+# Python 3.12 on Linux. Only needed for the adapter and offline tests.
+numpy==2.5.5
+opencv-python-headless==4.14.0.94
+scipy==1.18.1
+pyrealsense2==2.58.3.10794
+pillow==12.2.0
+httpx==0.29.0

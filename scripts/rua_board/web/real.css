@@ -1,0 +1,101 @@
+/* Real cameras share the workbench's navigation and palette, but no action surface. */
+.yam { padding-top: 20px; padding-bottom: 20px; }
+.yam .page-title { margin-bottom: 14px; flex-wrap: wrap; }
+.yam h1 { display: flex; align-items: center; gap: 13px; letter-spacing: -.4px; }
+.yam-device { font-size: 13px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
+.yam-controls, .yam-inspect, .yam-notes, .yam-legend, #yam-status {
+  display: flex; align-items: center; gap: 10px;
+}
+.yam-controls { flex-wrap: wrap; }
+#yam-bright[aria-pressed="true"] { background: var(--pale); color: var(--strong); border-color: #91b5ed; }
+.yam.brighter .yam-rgb canvas { filter: brightness(1.8); }
+#yam-metrics { font-variant-numeric: tabular-nums; }
+#yam-status {
+  background: #e6edf6; color: var(--sub); border-radius: 8px;
+  padding: 9px 15px; margin-bottom: 14px; font-size: 13px;
+}
+#yam-status i { height: 7px; width: 7px; flex: none; border-radius: 50%; background: currentColor; }
+#yam-status[data-state="live"] { color: var(--ok); background: #dff5eb; }
+#yam-status[data-state="waiting"] { color: #87500c; background: #fff2d9; }
+#yam-status[data-state="error"] { color: var(--bad); background: #ffe8e5; }
+.yam-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.yam-card { overflow: hidden; }
+.yam-card .panel-head { padding: 5px 9px 5px 15px; }
+.yam-card .panel-head .row { gap: 12px; }
+.yam-size { font-size: 12px; font-variant-numeric: tabular-nums; }
+.yam-expand { color: var(--sub); }
+.yam-pair { display: grid; gap: 2px; background: #e5ebf2; }
+.yam-view {
+  position: relative; display: grid; place-items: center;
+  overflow: hidden; background: #101a29; color: #aec1d8;
+}
+.yam-plane { position: relative; width: min(100%, max(256px, calc((100dvh - 344px) * 2 / 3))); }
+.yam-view canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+.yam-wait {
+  display: flex; flex-direction: column; gap: 9px; align-items: center; justify-content: center;
+  width: 100%; aspect-ratio: 4/3; max-height: max(192px, calc((100dvh - 344px) / 2));
+  font-size: 13px; background: #152133;
+}
+.yam-caption {
+  pointer-events: none; position: absolute; top: 10px; left: 10px;
+  color: #f6f8fa; font: 11px/1.3 var(--mono); background: #0a1629bd; border-radius: 4px;
+  padding: 4px 7px; letter-spacing: .25px;
+}
+.yam-cross {
+  position: absolute; transform: translate(-50%, -50%); width: 20px; height: 20px;
+  border-radius: 50%; pointer-events: none; border: 2px solid white;
+  box-shadow: 0 0 0 1px #102037, inset 0 0 0 1px #102037;
+}
+.yam-cross::before {
+  content: ''; display: block; width: 4px; height: 4px; background: white;
+  position: absolute; top: 6px; left: 6px; box-shadow: 0 0 0 1px #102037; border-radius: 50%;
+}
+.yam-legend { font-size: 12px; padding: 9px 14px; color: var(--sub); gap: 8px; font-variant-numeric: tabular-nums; }
+.yam-legend i { height: 6px; flex: 1; border-radius: 4px; background: linear-gradient(90deg,#fac84e,#55d297,#19a6c5,#2c63bf,#3c2a77); }
+.yam-valid { margin-left: 8px; }
+.yam-inspect { padding: 10px 15px; min-height: 52px; margin-top: 14px; font-size: 13px; flex-wrap: wrap; }
+.yam-inspect .icon { color: var(--blue); }
+.yam-inspect output { color: var(--sub); font-variant-numeric: tabular-nums; }
+.yam-inspect output.outside { color: #905106; }
+#yam-save { margin-left: auto; }
+#yam-clear:not([hidden]) + #yam-save { margin-left: 0; }
+#yam-clear { margin-left: auto; color: var(--blue); }
+.yam-notes { flex-wrap: wrap; justify-content: space-between; color: var(--sub); margin: 12px 2px 0; font-size: 12px; }
+.yam[data-mode="rgb"] .yam-depth, .yam[data-mode="rgb"] .yam-legend,
+.yam[data-mode="depth"] .yam-rgb { display: none; }
+.yam.expanded .yam-grid { grid-template-columns: minmax(0, 1fr); }
+.yam.expanded[data-mode="both"] .yam-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.yam.expanded .yam-legend { max-width: 560px; margin: 0 auto; }
+.yam.shared:not(.expanded) .yam-plane { width: 100%; }
+.yam.shared:not(.expanded)[data-mode="both"] .yam-depth .yam-wait {
+  aspect-ratio: auto; min-height: 90px; gap: 6px; flex-direction: row; font-size: 12px;
+}
+.yam.shared:not(.expanded) .yam-depth svg { width: 18px; }
+.yam.expanded .yam-plane, .yam:not([data-mode="both"]) .yam-plane,
+.yam.expanded .yam-wait, .yam:not([data-mode="both"]) .yam-wait {
+  width: min(100%, max(400px, calc((100dvh - 340px) * 4 / 3))); max-height: none;
+}
+.yam-off .panel { margin: 8vh auto; max-width: 620px; padding: 30px; }
+.yam-off .icon { color: var(--blue); }
+.yam-off h1 { margin-top: 12px; }
+.yam-off p { margin-top: 12px; color: var(--sub); }
+.yam-off pre { background: var(--hint); border-radius: 8px; padding: 14px; margin-top: 20px; }
+@media (max-width: 1140px) {
+  .yam-grid { gap: 10px; }
+  .yam-card .panel-head { padding-left: 11px; }
+  .yam-controls { gap: 6px; }
+  .yam-controls button { font-size: 13px; padding-inline: 9px; }
+}
+@media (max-width: 905px) {
+  .bar nav a { padding-inline: 5px; }
+  .bar nav .icon { display: none; }
+}
+@media (max-width: 760px) {
+  .yam-grid, .yam.expanded[data-mode="both"] .yam-pair { grid-template-columns: minmax(0, 1fr); }
+  .yam .yam-plane, .yam .yam-wait { width: 100%; max-height: none; }
+  .yam-controls .seg { flex: 1; }
+  .yam-controls .seg button { flex: 1; }
+  .yam-notes { gap: 5px; }
+  .yam .page-title { align-items: stretch; }
+  .yam-inspect { position: sticky; bottom: 6px; box-shadow: 0 6px 24px #132e4b1c; }
+}

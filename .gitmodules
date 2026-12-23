@@ -1,0 +1,3 @@
+[submodule "third_party/Fast-RUA"]
+	path = third_party/Fast-RUA
+	url = https://github.com/roboterax/Fast-RUA.git

@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "station_id": "yambox02",
+  "units": {
+    "length": "m",
+    "angle": "rad"
+  },
+  "urdf_scope": "kinematics_only; all links and joints preserved; visual/collision/inertial elements omitted",
+  "root_frame": "left_base",
+  "transform_convention": "T_A_B maps coordinates in B to A: p_A = T_A_B @ p_B. Metres, radians.",
+  "state_semantics": "measured joint angles; gripper normalized [0,1]",
+  "action_semantics": "commanded joint angles; gripper normalized [0,1]",
+  "arms": {
+    "left": {
+      "joint_names": [
+        "left_joint1",
+        "left_joint2",
+        "left_joint3",
+        "left_joint4",
+        "left_joint5",
+        "left_joint6"
+      ],
+      "base_frame": "left_base",
+      "eef_frame": "left_gripper",
+      "eef_definition": "flange",
+      "tcp_transform": null
+    },
+    "right": {
+      "joint_names": [
+        "right_joint1",
+        "right_joint2",
+        "right_joint3",
+        "right_joint4",
+        "right_joint5",
+        "right_joint6"
+      ],
+      "base_frame": "right_base",
+      "eef_frame": "right_gripper",
+      "eef_definition": "flange",
+      "tcp_transform": null
+    }
+  },
+  "cameras": [
+    {
+      "source_name": "camera_000000000001",
+      "serial": "000000000001",
+      "role": "top",
+      "image_size": [
+        1280,
+        720
+      ],
+      "K": [
+        [
+          651.1654052734375,
+          0,
+          644.3602905273438
+        ],
+        [
+          0,
+          649.491943359375,
+          364.4638366699219
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "distortion": [
+        -0.05242468789219856,
+        0.056195829063653946,
+        0.00023747030354570597,
+        -0.001561989076435566,
+        -0.018599163740873337
+      ],
+      "distortion_model": "inverse_brown_conrady",
+      "optical_frame": "top_camera",
+      "extrinsics_status": "calibrated"
+    },
+    {
+      "source_name": "camera_000000000002",
+      "serial": "000000000002",
+      "role": "left",
+      "image_size": [
+        1280,
+        720
+      ],
+      "K": [
+        [
+          652.2766723632812,
+          0,
+          619.5905151367188
+        ],
+        [
+          0,
+          650.4899291992188,
+          363.46514892578125
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "distortion": [
+        -0.05297895893454552,
+        0.056273095309734344,
+        0.00019616182544268668,
+        -0.00043685961281880736,
+        -0.018442871049046516
+      ],
+      "distortion_model": "inverse_brown_conrady",
+      "optical_frame": null,
+      "extrinsics_status": "not_recalibrated_in_supplied_package"
+    },
+    {
+      "source_name": "camera_000000000003",
+      "serial": "000000000003",
+      "role": "right",
+      "image_size": [
+        1280,
+        720
+      ],
+      "K": [
+        [
+          653.8955688476562,
+          0,
+          637.0758666992188
+        ],
+        [
+          0,
+          652.3036499023438,
+          361.454345703125
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "distortion": [
+        -0.05244971439242363,
+        0.05677963048219681,
+        -0.0009290240705013275,
+        7.351767999352887e-05,
+        -0.019295578822493553
+      ],
+      "distortion_model": "inverse_brown_conrady",
+      "optical_frame": null,
+      "extrinsics_status": "not_recalibrated_in_supplied_package"
+    }
+  ],
+  "calibration_id": "yambox02_20261118_q12_200_15",
+  "calibrated_at": "2026-11-18T10:11:23.045217+00:00",
+  "urdf_sha256": "a295543b6882b087a2368eb8cff13939123c8a5961a8c2c6bcd1c1904c4a6778",
+  "source_urdf_sha256": "bfa0a76be68d3851ce1dc59d7db318c585336862e1d9b88ad1be6b553f406557",
+  "source_calibration_sha256": "3f57fdf973253d05eaf22d95df11bfbab799bba93bfd529946f33f8b27342a1d",
+  "validation": {
+    "left": {
+      "frames": 480,
+      "rms_px": 2.811309247386649,
+      "median_px": 2.001762625796578,
+      "p95_px": 5.237881184266635
+    },
+    "right": {
+      "frames": 974,
+      "rms_px": 2.649601957002084,
+      "median_px": 2.35995306752052,
+      "p95_px": 3.987048672454453
+    }
+  },
+  "calibration_standard": "yambox_settled_repeatability_v1",
+  "data_quality": {
+    "standard": "yambox_settled_repeatability_v1",
+    "status": "PASS",
+    "recordings": [
+      {
+        "status": "PASS",
+        "episode": "offline/.local/share/yam-abc-reproduce/data/episodes/q12-200-15/20261118_144833_24",
+        "distinct_poses": 27,
+        "selected_frames": 216,
+        "reasons": []
+      },
+      {
+        "status": "PASS",
+        "episode": "offline/.local/share/yam-abc-reproduce/data/episodes/q12-200-15/20261118_145842_25",
+        "distinct_poses": 33,
+        "selected_frames": 264,
+        "reasons": []
+      },
+      {
+        "status": "PASS",
+        "episode": "offline/.local/share/yam-abc-reproduce/data/episodes/q12-200-15/20261118_142741_22",
+        "distinct_poses": 62,
+        "selected_frames": 496,
+        "reasons": []
+      },
+      {
+        "status": "PASS",
+        "episode": "offline/.local/share/yam-abc-reproduce/data/episodes/q12-200-15/20261118_143849_23",
+        "distinct_poses": 60,
+        "selected_frames": 478,
+        "reasons": []
+      }
+    ],
+    "reasons": [],
+    "arms": {
+      "left": {
+        "status": "PASS",
+        "samples": 480,
+        "metrics": {
+          "median_mm": 1.5971619582700196,
+          "max_mm": 1.8149308349689757
+        },
+        "limits_mm": {
+          "median_mm": 2.39174222009947,
+          "max_mm": 3.6466377627163222
+        },
+        "reasons": []
+      },
+      "right": {
+        "status": "PASS",
+        "samples": 974,
+        "metrics": {
+          "median_mm": 1.5898287487123428,
+          "max_mm": 2.942389073361009
+        },
+        "limits_mm": {
+          "median_mm": 2.7127368845687654,
+          "max_mm": 5.094027863997885
+        },
+        "reasons": []
+      }
+    }
+  },
+  "limitations": [
+    "Within-session validation, not independent physical accuracy.",
+    "Neither timestamp proves joint hardware/exposure synchronization.",
+    "Only right-base and top-camera mounting extrinsics updated; joint geometry, zero offsets, TCP and wrist extrinsics unchanged."
+  ],
+  "source_package": "offline/.local/share/yam-abc-reproduce/calibration-runs/yambox02_20261118_q12_200_15",
+  "audit_report": "offline/.local/share/yam-abc-reproduce/calibration-runs/yambox02_20261118_q12_200_15/validation.json",
+  "source_capture_bundle": {
+    "id": "yambox02_20261106_gp150_capture_5beb25cb2f0f1be5",
+    "manifest_sha256": "2aa36b59cb8f3b635c7dd82ce435260d74070265bb3b1584dee9ad8e10708756",
+    "urdf_sha256": "9430ebb096cd016e7ecd5527ebbb6ba910b6e1f97414d260f6d398a3e8dd1d99",
+    "assignment": "camera_intrinsics_and_arm_contract"
+  }
+}

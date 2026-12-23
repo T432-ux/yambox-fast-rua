@@ -1,0 +1,50 @@
+{
+  "model": "Haodong082399/Fast-RUA-27B-RL",
+  "decision_sha": "1afdaefa6e2b6aeb7074e0d2c564a93523976e72cd2611a46ad64f2dd202e133",
+  "packet_sha": "9e777f9ed43107bc508daaae7a15795c219504a55e931bd0a4857f117292c79d",
+  "arm": "right",
+  "object_xy": [
+    426,
+    288
+  ],
+  "destination_xy": [
+    333,
+    294
+  ],
+  "restore": true,
+  "stamp": 1797847868914197329,
+  "marks": [
+    [
+      221.03745358623678,
+      291.77975342008574,
+      1134.5
+    ],
+    [
+      424.08334046834193,
+      288.14033915546474,
+      988.5
+    ]
+  ],
+  "contact_xy_yaw": [
+    0.42873,
+    -0.70635,
+    0.4
+  ],
+  "rim": [
+    337.0,
+    296.5,
+    35.79999923706055
+  ],
+  "place_xy": [
+    0.37927,
+    -0.49407
+  ],
+  "recovery": {
+    "case": "right-rl1",
+    "section_m": 0.012,
+    "yaw_wrist_rad": 0.4,
+    "pitch_from_vertical_deg": 38.25,
+    "drop_deg": 48.0,
+    "jaw_thresholds_changed": false
+  }
+}

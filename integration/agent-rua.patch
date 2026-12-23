@@ -1,0 +1,646 @@
+diff --git a/scripts/rua_board/serve.py b/scripts/rua_board/serve.py
+index 2863e89..b5de84a 100644
+--- a/scripts/rua_board/serve.py
++++ b/scripts/rua_board/serve.py
+@@ -1,4 +1,4 @@
+-"""Agent-RUA workbench. Loopback only. No robot endpoint, shell or host eval."""
++"""Agent-RUA workbench. Loopback only. Optional camera access, no hardware control."""
+ 
+ from __future__ import annotations
+ 
+@@ -10,6 +10,7 @@ import json
+ import mimetypes
+ import re
+ import signal
++import sys
+ import threading
+ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+ from pathlib import Path
+@@ -74,7 +75,7 @@ def number(body, key, maximum):
+ 
+ 
+ class Board:
+-    def __init__(self, port=None, key="", model=None):
++    def __init__(self, port=None, key="", model=None, yambox02=False):
+         self.archive = Archive()
+         self.audit = audit()
+         self.snapshot = json.loads((HERE / "sources/snapshot.json").read_bytes())
+@@ -87,6 +88,15 @@ class Board:
+         self.local = {}
+         self.lock = threading.Lock()
+         self.notice = ""
++        self.feed = None
++        if yambox02:
++            sys.path.insert(0, str(HERE.parents[1]))
++            try:
++                from yambox02.bridge import Feed
++
++                self.feed = Feed()
++            finally:
++                sys.path.pop(0)
+         try:
+             import practice
+ 
+@@ -96,6 +106,8 @@ class Board:
+             self.notice = f"本地仿真依赖不可用 · {exc}"
+ 
+     def close(self):
++        if self.feed:
++            self.feed.close()
+         with self.lock:
+             tables = list(self.local.values())
+         for session in tables:
+@@ -235,6 +247,7 @@ class Board:
+                 return packed(
+                     {
+                         "runtime": ready,
++                        "yambox02": self.feed.ident if self.feed else None,
+                         "tasks": self.practice.TASKS if self.practice else {},
+                         "native": bool(self.native.port),
+                         "notice": self.notice,
+@@ -269,6 +282,12 @@ class Board:
+             trace = TRACE.fullmatch(p)
+             if trace:
+                 return packed(self.archive.trace(trace[1]))
++        elif p == "/work/yambox02/frame" and self.feed:
++            if body or url.query:
++                raise ValueError("相机只接受空请求")
++            from yambox02.bridge import TYPE
++
++            return 200, self.feed.frame(), TYPE
+         elif p == "/work/start":
+             return self.start(body)
+         elif p == "/work/compare":
+@@ -436,6 +455,11 @@ def main():
+     )
+     parser.add_argument("--skyrua-key-file", type=Path)
+     parser.add_argument("--model", choices=["4b", "27b"])
++    parser.add_argument(
++        "--yambox02",
++        action="store_true",
++        help="Enable the local read-only YAM Box 02 camera page via the fixed SSH alias",
++    )
+     parser.add_argument(
+         "--server", type=Path, help="Previously verified model server.json"
+     )
+@@ -456,7 +480,14 @@ def main():
+             try:
+                 probe.request("GET", "/ui/mark.svg")
+                 if probe.getresponse().read(4096) == (WEB / "mark.svg").read_bytes():
+-                    webbrowser.open(f"http://127.0.0.1:{args.port}/")
++                    if args.yambox02:
++                        probe.request("GET", "/work/init")
++                        if not json.load(probe.getresponse()).get("yambox02"):
++                            parser.error(
++                                "此端口已有未启用真机的操作台。请为新实例指定另一个 --port"
++                            )
++                    page = "#real" if args.yambox02 else ""
++                    webbrowser.open(f"http://127.0.0.1:{args.port}/{page}")
+                     return
+             except (OSError, http.client.HTTPException):
+                 pass
+@@ -467,7 +498,14 @@ def main():
+         if args.skyrua_key_file
+         else ""
+     )
+-    board = Board(args.skyrua_port, key, args.model)
++    try:
++        board = Board(args.skyrua_port, key, args.model, args.yambox02)
++    except (FileNotFoundError, ValueError) as exc:
++        if not args.yambox02:
++            raise
++        parser.error(
++            f"请在工程根目录先运行 python3 -m yambox02.station 核对工位资料。{exc}"
++        )
+     service = contextlib.nullcontext()
+     if args.model:
+         if board.practice is None:
+@@ -487,7 +525,8 @@ def main():
+         if board.notice:
+             print(board.notice, flush=True)
+         if args.open:
+-            webbrowser.open(f"http://127.0.0.1:{server.server_port}/")
++            page = "#real" if args.yambox02 else ""
++            webbrowser.open(f"http://127.0.0.1:{server.server_port}/{page}")
+         try:
+             server.serve_forever(poll_interval=0.25)
+         finally:
+diff --git a/scripts/rua_board/web/index.html b/scripts/rua_board/web/index.html
+index 42b256d..91e6faa 100644
+--- a/scripts/rua_board/web/index.html
++++ b/scripts/rua_board/web/index.html
+@@ -11,6 +11,7 @@
+     <link rel="stylesheet" href="/ui/research.css" />
+     <link rel="stylesheet" href="/ui/pairs.css" />
+     <link rel="stylesheet" href="/ui/probe.css" />
++    <link rel="stylesheet" href="/ui/real.css" />
+   </head>
+   <body>
+     <header class="bar">
+diff --git a/scripts/rua_board/web/main.js b/scripts/rua_board/web/main.js
+index 5d982a8..c79d98f 100644
+--- a/scripts/rua_board/web/main.js
++++ b/scripts/rua_board/web/main.js
+@@ -1,12 +1,14 @@
+ import { $, screen, state, api, t, esc, icon, modal, copy, issue, toast } from './shared.js';
+ import { lobby } from './lobby.js';
+ import { workspace } from './workspace.js';
++import { real } from './real.js';
+ import { replay, comparison } from './evidence.js';
+ 
+ let cleanup = () => {};
+ const nav = () => [
+   ['home', 'home', t('任务大厅', 'Tasks')],
+   ['work', 'terminal', t('操作台', 'Workspace')],
++  ['real', 'camera', t('真机', 'Robot')],
+   ['replay', 'film', t('实验回放', 'Replay')],
+   ['scores', 'chart', t('榜单对照', 'Benchmark')],
+ ];
+@@ -21,13 +23,26 @@ function renderNav(tab) {
+   $('#guide').innerHTML = icon('book') + t('使用说明', 'Guide');
+   $('#prompt').innerHTML = icon('prompt') + t('提示词', 'Prompt');
+   $('#lang').textContent = t('EN', '中文');
+-  $('#mode').innerHTML = `<i class="led"></i>${state.native ? 'SkyRUA' : t('本地模式', 'Local')}`;
++  $('#mode').innerHTML = tab === 'real'
++    ? icon('camera', 15) + t('只读观测', 'View only')
++    : `<i class="led"></i>${state.native ? 'SkyRUA' : t('本地模式', 'Local')}`;
++  $('#prompt').hidden = tab === 'real';
+   document.documentElement.lang = state.en ? 'en' : 'zh-CN';
+   document.title = 'Agent-RUA · ' + nav().find((r) => r[0] === tab)[2];
+ }
+ 
+ export function help(which = 'how') {
+   const d = state.data;
++  if (screen.className === 'real') {
++    modal(t('真机观测', 'Robot cameras'), `<div class="prose">
++      <h3>yambox02 · RealSense D405</h3>
++      <p>${t('顶视、左腕、右腕按工位标定绑定。画面由本机通过 SSH 读取，不向机械臂下发指令。离开页面后，闲置的相机连接会在约 4 秒内释放。', 'Overhead, left and right wrist cameras follow the station calibration. SSH is used for observation only. An idle capture closes after about four seconds.')}</p>
++      <p>${t('原采集台占用相机时只共享彩色预览。原会话正常结束后会自动尝试接入三路深度。', 'While the station is busy only shared RGB previews are available. Depth is retried when the original session ends.')}</p>
++      <p>${t('提亮仅改变浏览器显示。定格后可保存当前帧组，内含三路原图和对应的原始深度（若有）。深度覆盖率指非零像素占比，超出 D405 理想范围时读数仅供参考。', 'Brighten affects the display only. Freeze to save a packet with source images and any corresponding raw depth. Coverage counts nonzero pixels. Readings outside the D405 ideal range are indicative only.')}</p>
++      <p>${t('点图定格并读取同一帧的光轴深度。黑色表示没有有效值。三台相机没有硬件同步，腕部外参和夹爪工具中心尚待标定，不能将读数直接作为运动坐标。', 'Click a frame to freeze and inspect optical-axis depth. Black marks invalid pixels. Cameras are not hardware synchronized. Wrist extrinsics and TCP need calibration. These are not motion coordinates.')}</p>
++      </div>`);
++    return;
++  }
+   if (which === 'connect') {
+     const dlg = modal(
+       t('连接 RoboDojo 仿真', 'Connect to RoboDojo'),
+@@ -103,7 +118,7 @@ function route() {
+   screen.className = tab;
+   screen.innerHTML = '';
+   window.scrollTo(0, 0);
+-  const result = { home: lobby, work: workspace, replay, scores: comparison }[tab](arg, ext);
++  const result = { home: lobby, work: workspace, real, replay, scores: comparison }[tab](arg, ext);
+   if (typeof result === 'function') cleanup = result;
+ }
+ async function init() {
+diff --git a/scripts/rua_board/web/real.js b/scripts/rua_board/web/real.js
+new file mode 100644
+index 0000000..aec007b
+--- /dev/null
++++ b/scripts/rua_board/web/real.js
+@@ -0,0 +1,338 @@
++import { $, all, screen, state, t, esc, icon } from './shared.js';
++
++const roles = ['top', 'left', 'right'];
++const title = (id) => ({
++  top: t('顶视', 'Overhead'), left: t('左腕', 'Left wrist'), right: t('右腕', 'Right wrist'),
++})[id];
++const depthLabel = () => t('深度', 'Depth');
++const palette = [[250, 200, 78], [85, 210, 151], [25, 166, 197], [44, 99, 191], [60, 42, 119]];
++const extent = (role) => role === 'top' ? [0.3, 1.8] : [0.05, 1];
++
++function paletteTable(role, scale) {
++  const [low, high] = extent(role);
++  const out = new Uint8ClampedArray(4 * 65536);
++  out.set([8, 15, 26, 255]);
++  for (let i = 1; i < 65536; i++) {
++    const s = Math.min(4, Math.max(0, 4 * (i * scale - low) / (high - low)));
++    const a = Math.min(3, Math.floor(s)), f = s - a;
++    for (let j = 0; j < 3; j++) out[i * 4 + j] = (1 - f) * palette[a][j] + f * palette[a + 1][j];
++    out[4 * i + 3] = 255;
++  }
++  return new Uint32Array(out.buffer);
++}
++
++async function decode(raw) {
++  const n = new DataView(raw).getUint32(0);
++  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n)));
++  let offset = n + 4;
++  const jobs = roles.map(async (role) => {
++    const c = meta.cameras[role];
++    const color = new Uint8Array(raw, offset, c.jpeg);
++    const depth = new Uint8Array(raw, offset + c.jpeg, c.z16);
++    offset += c.jpeg + c.z16;
++    if (!c.jpeg) return;
++    if (c.z16) {
++      const stream = new Blob([depth]).stream().pipeThrough(new DecompressionStream('deflate'));
++      const bytes = await new Response(stream).arrayBuffer();
++      if (bytes.byteLength !== c.width * c.height * 2) throw Error('Invalid Z16');
++      c.z = new Uint16Array(bytes);
++    }
++    c.bitmap = await createImageBitmap(new Blob([color], { type: 'image/jpeg' }));
++    if (c.bitmap.width !== c.width || c.bitmap.height !== c.height) throw Error('Invalid RGB');
++  });
++  await Promise.all(jobs);
++  return meta;
++}
++
++function reasonText(why) {
++  const whyText = {
++    teleop: t('现场遥操作中', 'Teleoperation active'),
++    recording: t('现场采集中', 'Recording active'),
++    deploying: t('现场任务运行中', 'Deployment active'),
++    occupied: t('原采集台已连接', 'Station connected'),
++    other_owner: t('有其他进程正在使用相机', 'Another process is using the cameras'),
++    camera_missing: t('未找到标定对应的三台 D405', 'Could not match all three calibrated D405s'),
++  };
++  const text = whyText[why] || t('等待相机就绪', 'Waiting for cameras');
++  return ['camera_missing', 'other_owner'].includes(why) ? text :
++    text + t('，共享彩色预览。原会话结束后自动接入深度。', '. Sharing RGB previews until the station releases the cameras.');
++}
++
++function view(kind) {
++  return `<div class="yam-view yam-${kind}">
++    <div class="yam-plane" hidden><canvas hidden></canvas><div class="yam-cross" hidden></div></div>
++    <span class="yam-caption">${kind === 'rgb' ? 'RGB' : depthLabel() + ' · Z16'}</span>
++    <div class="yam-wait">${icon(kind === 'rgb' ? 'camera' : 'layers', 26)}<span>—</span></div>
++  </div>`;
++}
++
++function panel(role) {
++  const limits = extent(role).map((v) => v * 1000);
++  return `<section class="panel yam-card" data-cam="${role}">
++    <div class="panel-head"><div class="row"><h2>${title(role)}</h2><small class="yam-size"></small></div>
++      <button type="button" class="plain icon-only yam-expand" title="${t('放大', 'Expand')}" aria-label="${t('放大', 'Expand')} ${title(role)}">${icon('full', 16)}</button>
++    </div>
++    <div class="yam-pair">${view('rgb')}${view('depth')}</div>
++      <div class="yam-legend"><span>≤${limits[0]}</span><i></i><span>≥${limits[1]} mm</span>
++      <span class="yam-valid"></span></div>
++  </section>`;
++}
++
++function renderImage(root, c, role, tables) {
++  const hasRgb = Boolean(c?.bitmap), hasDepth = Boolean(c?.z);
++  for (const [kind, show] of [['rgb', hasRgb], ['depth', hasDepth]]) {
++    const box = $('.yam-' + kind, root), canvas = $('canvas', box);
++    canvas.hidden = !show;
++    canvas.parentElement.hidden = !show;
++    $('.yam-wait', box).hidden = show;
++    if (!show) {
++      $('.yam-wait span', box).textContent = c?.error ? t('暂无画面', 'Unavailable')
++        : hasRgb ? t('等待深度流', 'Waiting for depth') : t('等待连接', 'Waiting for connection');
++      canvas.width = 0;
++      continue;
++    }
++    if (canvas.width !== c.width || canvas.height !== c.height) {
++      canvas.width = c.width;
++      canvas.height = c.height;
++    }
++    const ctx = canvas.getContext('2d', { alpha: false });
++    if (kind === 'rgb') {
++      ctx.drawImage(c.bitmap, 0, 0);
++      c.bitmap.close();
++      delete c.bitmap;
++    } else {
++      if (tables[role]?.scale !== c.scale) {
++        tables[role] = { scale: c.scale, table: paletteTable(role, c.scale), image: ctx.createImageData(c.width, c.height) };
++      }
++      const { table, image } = tables[role], pixels = new Uint32Array(image.data.buffer);
++      for (let k = 0; k < pixels.length; k++) pixels[k] = table[c.z[k]];
++      ctx.putImageData(image, 0, 0);
++    }
++  }
++  $('.yam-size', root).textContent = hasRgb ? `${c.width} × ${c.height}` : 'D405';
++  $('.yam-legend', root).hidden = !hasDepth;
++  $('.yam-valid', root).textContent = hasDepth
++    ? t('覆盖 ', 'Coverage ') + (100 * c.valid / c.z.length).toFixed(1) + '%' : '';
++}
++
++export function real() {
++  if (!state.data.yambox02) {
++    screen.innerHTML = `<div class="page-wrap yam-off"><div class="panel">
++      ${icon('camera', 32)}<h1>yambox02</h1><p>${t('当前操作台未启用真机观测。请在已配好 SSH 的本机核对标定，再启用相机页面。', 'Camera access is disabled. Verify calibration on the SSH-configured workstation, then start with camera access.')}</p>
++      <pre>python3 -m yambox02.station\nbash Start-RUA.sh --yambox02</pre>
++      <p>${t('只读接入三路彩色和深度。此页面不提供运动控制。', 'Read-only access to three RGB-D streams. No motion control.')}</p>
++    </div></div>`;
++    return;
++  }
++  const panels = {}, tables = {};
++  let current, latestPacket, timer, watchdog, controller, generation = 0, stamps = [];
++  let active = true, paused = false, disposed = false, expanded = '';
++  screen.innerHTML = `<div class="page-wrap yam" data-mode="both">
++    <div class="page-title"><div><h1>yambox02 <span class="yam-device">RealSense D405 × 3</span></h1>
++      <p id="yam-metrics" aria-live="off"></p></div>
++      <div class="yam-controls">
++        <div class="seg">${[['both', t('彩色 + 深度', 'RGB + depth')], ['rgb', t('彩色', 'RGB')], ['depth', depthLabel()]]
++          .map(([k, name]) => `<button data-view="${k}" class="${k === 'both' ? 'on' : ''}" aria-pressed="${k === 'both'}">${name}</button>`).join('')}</div>
++        <button id="yam-bright" aria-pressed="false" title="${t('仅调亮显示，不改变相机设置与原始数据', 'Display only. No camera or data changes.')}">${icon('image', 15)}${t('提亮', 'Brighten')}</button>
++        <button id="yam-hold" disabled></button><button id="yam-connect"></button>
++      </div>
++    </div>
++    <div id="yam-status" role="status"><i></i><span></span></div>
++    <div class="yam-grid">${roles.map(panel).join('')}</div>
++    <div class="yam-inspect panel">${icon('target', 19)}<strong>${t('取点测距', 'Inspect')}</strong>
++      <output id="yam-point"></output><button id="yam-clear" class="plain small" hidden>${t('清除', 'Clear')}</button>
++      <button id="yam-save" class="small" hidden>${icon('save', 15)}${t('保存帧组', 'Save frames')}</button>
++    </div>
++    <div class="yam-notes"><span>${t('D405 理想范围 70–500 mm。黑色表示无深度。三机未做硬件同步。', 'D405 ideal range 70–500 mm. Black means no return. No hardware sync between cameras.')}</span>
++      <span>${esc(state.data.yambox02.replace('yambox02_', ''))} · ${t('顶视已标定，双腕外参待复核', 'Overhead calibrated, wrist extrinsics unverified')}</span>
++    </div>
++  </div>`;
++  const page = $('.yam'), status = $('#yam-status'), metrics = $('#yam-metrics');
++  const hold = $('#yam-hold'), connect = $('#yam-connect'), output = $('#yam-point'), clear = $('#yam-clear');
++  const save = $('#yam-save'), bright = $('#yam-bright');
++  function message(mode, text) {
++    status.dataset.state = mode;
++    $('span', status).textContent = text;
++  }
++  function buttons() {
++    hold.disabled = !current;
++    save.hidden = !paused || !latestPacket;
++    hold.innerHTML = paused ? icon('play', 14) + t('继续实时', 'Resume') : icon('pause', 14) + t('定格', 'Freeze');
++    connect.innerHTML = active ? icon('stop', 14) + t('断开预览', 'Disconnect') : icon('link') + t('连接相机', 'Connect');
++    connect.classList.toggle('primary', !active);
++  }
++  function point(role, x, y) {
++    for (const key of roles) {
++      for (const el of all('.yam-cross', panels[key])) {
++        el.hidden = key !== role || $('canvas', el.parentElement).hidden;
++        if (!el.hidden) {
++          const c = current.cameras[key];
++          el.style.left = (100 * (x + .5) / c.width) + '%';
++          el.style.top = (100 * (y + .5) / c.height) + '%';
++        }
++      }
++    }
++    clear.hidden = !role;
++    output.classList.remove('outside');
++    if (!role) {
++      output.textContent = t('点图定格，读取该像素沿光轴的深度。', 'Click to freeze and read depth along the optical axis.');
++      return;
++    }
++    const c = current.cameras[role], raw = c.z?.[y * c.width + x];
++    const dist = !c.z ? t('当前只有彩色预览', 'RGB preview only') :
++      raw ? (raw * c.scale * 1000).toFixed(1) + ' mm' : t('此处无有效深度', 'No valid return');
++    const mm = Math.round(raw * c.scale * 10000) / 10;
++    const outside = raw && (mm < 70 || mm > 500);
++    output.classList.toggle('outside', Boolean(outside));
++    output.textContent = `${title(role)}  (${x}, ${y})   ·   ${dist}`
++      + (outside ? t('（超出理想范围，仅供参考）', ' (Outside ideal range)') : '')
++      + (c.z ? `   ·   RGB #${c.rgb_n} / Z16 #${c.depth_n}` : '');
++  }
++  function reset() {
++    current = null;
++    latestPacket = null;
++    stamps = [];
++    for (const role of roles) renderImage(panels[role], null, role, tables);
++    metrics.textContent = t('彩色 0/3　深度 0/3', 'RGB 0/3　Depth 0/3');
++    point();
++    buttons();
++  }
++  function interrupt() {
++    generation++;
++    clearTimeout(timer);
++    clearTimeout(watchdog);
++    controller?.abort();
++  }
++  function freeze() {
++    interrupt();
++    paused = true;
++    buttons();
++    message('idle', t('已定格，当前画面不会更新。', 'Frozen. The image will not update.'));
++    metrics.textContent = metrics.textContent.split(' · ')[0];
++  }
++  function show(data) {
++    current = data;
++    const cams = Object.values(data.cameras), n = cams.filter(c => c.jpeg).length, m = cams.filter(c => c.z).length;
++    for (const role of roles) renderImage(panels[role], data.cameras[role], role, tables);
++    const now = performance.now();
++    stamps = stamps.filter(x => now - x < 2400);
++    stamps.push(now);
++    const fps = now - stamps[0] > 600 ? ((stamps.length - 1) * 1000 / (now - stamps[0])).toFixed(1) : '—';
++    page.classList.toggle('shared', data.source === 'preview' && n > 0);
++    metrics.textContent = t('彩色', 'RGB') + ` ${n}/3　${depthLabel()} ${m}/3 · ${fps} fps`;
++    if (data.reason && cams.some(c => c.error === 'stale_preview')) {
++      message('waiting', t('采集台预览停止更新，已隐藏停滞的画面。', 'Station preview stopped updating. Stale images are hidden.'));
++    } else if (data.reason) message('waiting', reasonText(data.reason));
++    else if (m < 3) message('waiting', t('部分相机缺帧，已隐藏对应画面。', 'Missing streams are hidden.'));
++    else if (cams.some(c => !c.valid)) message('waiting', t('深度流已连接，部分相机暂时没有有效距离。', 'Depth connected. Some cameras have no valid returns.'));
++    else message('live', t('实时观测中，三路深度均已对齐各自的彩色画面。', 'Live. Each depth stream is aligned to its own RGB image.'));
++    hold.disabled = !n;
++  }
++  async function poll(key) {
++    if (key !== generation || !active || paused || disposed || document.hidden) return;
++    const start = performance.now();
++    const request = controller = new AbortController();
++    const timeout = setTimeout(() => request.abort(), current ? 3500 : 20000);
++    let delay = 2500;
++    try {
++      const response = await fetch('/work/yambox02/frame', {
++        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
++        signal: request.signal, cache: 'no-store',
++      });
++      if (!response.ok) throw Error((await response.json()).error);
++      const packet = await response.arrayBuffer();
++      const data = await decode(packet);
++      if (key !== generation || data.time_ns === current?.time_ns) {
++        Object.values(data.cameras).forEach(c => c.bitmap?.close());
++        delay = 25;
++        return;
++      }
++      latestPacket = packet;
++      show(data);
++      clearTimeout(watchdog);
++      watchdog = setTimeout(() => {
++        reset();
++        message('error', t('画面超时，正在重新连接…', 'Stale images cleared. Reconnecting…'));
++      }, 1800);
++      const cadence = data.source === 'preview' ? 172 : 70;
++      delay = stamps.length === 1 ? cadence : Math.max(0, cadence - (performance.now() - start));
++    } catch (err) {
++      if (key !== generation) return;
++      clearTimeout(watchdog);
++      reset();
++      message('error', t('相机连接未就绪，自动重试中。', 'Unable to connect. Retrying. ') + (err.name === 'AbortError' ? '' : err.message));
++    } finally {
++      clearTimeout(timeout);
++      if (key === generation) timer = setTimeout(() => poll(key), delay);
++    }
++  }
++  function restart() {
++    interrupt();
++    paused = false;
++    reset();
++    if (!active || document.hidden) {
++      message('idle', t('预览已断开', 'Disconnected'));
++      return;
++    }
++    message('idle', t('正在连接 yambox02 并核对相机…', 'Connecting to yambox02 and verifying cameras…'));
++    poll(generation);
++  }
++  function expand(id) {
++    expanded = expanded === id ? '' : id;
++    page.classList.toggle('expanded', !!expanded);
++    for (const role of roles) {
++      panels[role].hidden = !!expanded && role !== expanded;
++      const btn = $('.yam-expand', panels[role]);
++      btn.innerHTML = icon(expanded ? 'columns' : 'full', 16);
++      btn.title = expanded ? t('返回三视角', 'Show all views') : t('放大', 'Expand');
++      btn.setAttribute('aria-label', btn.title + ' ' + title(role));
++    }
++  }
++  function visibility() { if (!paused) restart(); }
++  function escape(e) { if (e.key === 'Escape' && expanded && !$('#modal').open) expand(expanded); }
++  for (const role of roles) {
++    const card = panels[role] = $(`[data-cam="${role}"]`);
++    $('.yam-expand', card).onclick = () => expand(role);
++    for (const canvas of all('canvas', card)) {
++      canvas.onclick = (e) => {
++        if (!current || canvas.hidden) return;
++        const r = canvas.getBoundingClientRect();
++        const x = Math.min(canvas.width - 1, Math.max(0, Math.floor((e.clientX - r.left) * canvas.width / r.width)));
++        const y = Math.min(canvas.height - 1, Math.max(0, Math.floor((e.clientY - r.top) * canvas.height / r.height)));
++        if (!paused) freeze();
++        point(role, x, y);
++      };
++    }
++  }
++  for (const btn of all('[data-view]', page)) btn.onclick = () => {
++    page.dataset.mode = btn.dataset.view;
++    for (const other of all('[data-view]', page)) {
++      other.classList.toggle('on', other === btn);
++      other.setAttribute('aria-pressed', String(other === btn));
++    }
++  };
++  connect.onclick = () => { active = !active; restart(); };
++  hold.onclick = () => paused ? restart() : freeze();
++  clear.onclick = () => point();
++  bright.onclick = () => {
++    const on = page.classList.toggle('brighter');
++    bright.setAttribute('aria-pressed', String(on));
++  };
++  save.onclick = () => {
++    if (!paused || !latestPacket) return;
++    const a = document.createElement('a');
++    a.href = URL.createObjectURL(new Blob([latestPacket], { type: 'application/octet-stream' }));
++    a.download = `yambox02-${current.source}-${Math.floor(current.time_ns / 1e6)}.rgbd`;
++    a.click();
++    setTimeout(() => URL.revokeObjectURL(a.href), 15000);
++  };
++  document.addEventListener('visibilitychange', visibility);
++  document.addEventListener('keydown', escape);
++  restart();
++  return () => {
++    disposed = true;
++    interrupt();
++    document.removeEventListener('visibilitychange', visibility);
++    document.removeEventListener('keydown', escape);
++  };
++}
+diff --git a/scripts/rua_board/web/real.css b/scripts/rua_board/web/real.css
+new file mode 100644
+index 0000000..8d22a52
+--- /dev/null
++++ b/scripts/rua_board/web/real.css
+@@ -0,0 +1,101 @@
++/* Real cameras share the workbench's navigation and palette, but no action surface. */
++.yam { padding-top: 20px; padding-bottom: 20px; }
++.yam .page-title { margin-bottom: 14px; flex-wrap: wrap; }
++.yam h1 { display: flex; align-items: center; gap: 13px; letter-spacing: -.4px; }
++.yam-device { font-size: 13px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
++.yam-controls, .yam-inspect, .yam-notes, .yam-legend, #yam-status {
++  display: flex; align-items: center; gap: 10px;
++}
++.yam-controls { flex-wrap: wrap; }
++#yam-bright[aria-pressed="true"] { background: var(--pale); color: var(--strong); border-color: #91b5ed; }
++.yam.brighter .yam-rgb canvas { filter: brightness(1.8); }
++#yam-metrics { font-variant-numeric: tabular-nums; }
++#yam-status {
++  background: #e6edf6; color: var(--sub); border-radius: 8px;
++  padding: 9px 15px; margin-bottom: 14px; font-size: 13px;
++}
++#yam-status i { height: 7px; width: 7px; flex: none; border-radius: 50%; background: currentColor; }
++#yam-status[data-state="live"] { color: var(--ok); background: #dff5eb; }
++#yam-status[data-state="waiting"] { color: #87500c; background: #fff2d9; }
++#yam-status[data-state="error"] { color: var(--bad); background: #ffe8e5; }
++.yam-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
++.yam-card { overflow: hidden; }
++.yam-card .panel-head { padding: 5px 9px 5px 15px; }
++.yam-card .panel-head .row { gap: 12px; }
++.yam-size { font-size: 12px; font-variant-numeric: tabular-nums; }
++.yam-expand { color: var(--sub); }
++.yam-pair { display: grid; gap: 2px; background: #e5ebf2; }
++.yam-view {
++  position: relative; display: grid; place-items: center;
++  overflow: hidden; background: #101a29; color: #aec1d8;
++}
++.yam-plane { position: relative; width: min(100%, max(256px, calc((100dvh - 344px) * 2 / 3))); }
++.yam-view canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
++.yam-wait {
++  display: flex; flex-direction: column; gap: 9px; align-items: center; justify-content: center;
++  width: 100%; aspect-ratio: 4/3; max-height: max(192px, calc((100dvh - 344px) / 2));
++  font-size: 13px; background: #152133;
++}
++.yam-caption {
++  pointer-events: none; position: absolute; top: 10px; left: 10px;
++  color: #f6f8fa; font: 11px/1.3 var(--mono); background: #0a1629bd; border-radius: 4px;
++  padding: 4px 7px; letter-spacing: .25px;
++}
++.yam-cross {
++  position: absolute; transform: translate(-50%, -50%); width: 20px; height: 20px;
++  border-radius: 50%; pointer-events: none; border: 2px solid white;
++  box-shadow: 0 0 0 1px #102037, inset 0 0 0 1px #102037;
++}
++.yam-cross::before {
++  content: ''; display: block; width: 4px; height: 4px; background: white;
++  position: absolute; top: 6px; left: 6px; box-shadow: 0 0 0 1px #102037; border-radius: 50%;
++}
++.yam-legend { font-size: 12px; padding: 9px 14px; color: var(--sub); gap: 8px; font-variant-numeric: tabular-nums; }
++.yam-legend i { height: 6px; flex: 1; border-radius: 4px; background: linear-gradient(90deg,#fac84e,#55d297,#19a6c5,#2c63bf,#3c2a77); }
++.yam-valid { margin-left: 8px; }
++.yam-inspect { padding: 10px 15px; min-height: 52px; margin-top: 14px; font-size: 13px; flex-wrap: wrap; }
++.yam-inspect .icon { color: var(--blue); }
++.yam-inspect output { color: var(--sub); font-variant-numeric: tabular-nums; }
++.yam-inspect output.outside { color: #905106; }
++#yam-save { margin-left: auto; }
++#yam-clear:not([hidden]) + #yam-save { margin-left: 0; }
++#yam-clear { margin-left: auto; color: var(--blue); }
++.yam-notes { flex-wrap: wrap; justify-content: space-between; color: var(--sub); margin: 12px 2px 0; font-size: 12px; }
++.yam[data-mode="rgb"] .yam-depth, .yam[data-mode="rgb"] .yam-legend,
++.yam[data-mode="depth"] .yam-rgb { display: none; }
++.yam.expanded .yam-grid { grid-template-columns: minmax(0, 1fr); }
++.yam.expanded[data-mode="both"] .yam-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++.yam.expanded .yam-legend { max-width: 560px; margin: 0 auto; }
++.yam.shared:not(.expanded) .yam-plane { width: 100%; }
++.yam.shared:not(.expanded)[data-mode="both"] .yam-depth .yam-wait {
++  aspect-ratio: auto; min-height: 90px; gap: 6px; flex-direction: row; font-size: 12px;
++}
++.yam.shared:not(.expanded) .yam-depth svg { width: 18px; }
++.yam.expanded .yam-plane, .yam:not([data-mode="both"]) .yam-plane,
++.yam.expanded .yam-wait, .yam:not([data-mode="both"]) .yam-wait {
++  width: min(100%, max(400px, calc((100dvh - 340px) * 4 / 3))); max-height: none;
++}
++.yam-off .panel { margin: 8vh auto; max-width: 620px; padding: 30px; }
++.yam-off .icon { color: var(--blue); }
++.yam-off h1 { margin-top: 12px; }
++.yam-off p { margin-top: 12px; color: var(--sub); }
++.yam-off pre { background: var(--hint); border-radius: 8px; padding: 14px; margin-top: 20px; }
++@media (max-width: 1140px) {
++  .yam-grid { gap: 10px; }
++  .yam-card .panel-head { padding-left: 11px; }
++  .yam-controls { gap: 6px; }
++  .yam-controls button { font-size: 13px; padding-inline: 9px; }
++}
++@media (max-width: 905px) {
++  .bar nav a { padding-inline: 5px; }
++  .bar nav .icon { display: none; }
++}
++@media (max-width: 760px) {
++  .yam-grid, .yam.expanded[data-mode="both"] .yam-pair { grid-template-columns: minmax(0, 1fr); }
++  .yam .yam-plane, .yam .yam-wait { width: 100%; max-height: none; }
++  .yam-controls .seg { flex: 1; }
++  .yam-controls .seg button { flex: 1; }
++  .yam-notes { gap: 5px; }
++  .yam .page-title { align-items: stretch; }
++  .yam-inspect { position: sticky; bottom: 6px; box-shadow: 0 6px 24px #132e4b1c; }
++}

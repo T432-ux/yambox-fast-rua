@@ -1,0 +1,1 @@
+"""Standalone YAM Box viewer."""

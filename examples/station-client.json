@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "station_id": "abc_shenzhen_02",
+  "kinematics": {
+    "tcp_quat_wxyz": [
+      0.7071067811865476,
+      0.0,
+      0.0,
+      0.7071067811865476
+    ],
+    "tcp_translation_m": [
+      3.88982673e-05,
+      9.68103407e-05,
+      0.144650259
+    ]
+  }
+}

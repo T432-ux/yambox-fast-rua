@@ -1,0 +1,12 @@
+profile (7046, 7) world [0.42873, -0.70635, 0.4] [0.37927, -0.49407] peaks [0.    9.633 7.397 1.911 0.03  0.001]
+sensitivity 1 1 1 err [0.0086 0.0343 0.0184 0.0069 0.0023 0.0135] speed [0.095 0.235 0.236 0.192 0.017 0.024] eff [ 0.81 10.24 10.82  2.07  0.13  0.14] label retract
+sensitivity 0.86 1.18 1.12 err [0.0103 0.0402 0.0215 0.0081 0.0027 0.016 ] speed [0.096 0.232 0.237 0.192 0.017 0.032] eff [ 0.92 10.58 11.33  2.1   0.15  0.16] label retract
+sensitivity 0.86 1.35 1.15 err [0.0115 0.0447 0.0235 0.0089 0.0031 0.0182] speed [0.098 0.239 0.236 0.192 0.017 0.038] eff [ 1.02 10.86 11.7   2.14  0.17  0.18] label retract
+checking False 892
+{'self': (3.2, ('right_tip_left', 'right_tip_right'), 276), 'other': (271.9, ('right_link4', 'top_camera'), 649), 'backstop': (66.8, 'right_link1', 31), 'bowl': (84.7, 'right_tip_left', 429), 'rear_wall': (63.1, 'right_camera', 371), 'bread_body': (26.8, 'right_gripper', 263), 'table_pad': (26.1, 'right_tip_left', 263), 'table_body': (78.4, 'right_gripper', 263)}
+{'self': (4.4, ('right_tip_left', 'right_tip_right'), 42), 'other': (346.2, ('right_tip_left', 'left_base'), 187), 'backstop': (66.8, 'right_link1', 176), 'bowl': (86.0, 'right_tip_left', 158), 'rear_wall': (63.1, 'right_camera', 94), 'bread_body': (26.8, 'right_gripper', 0), 'table_body': (78.4, 'right_gripper', 0), 'table_pad': (26.6, 'right_tip_left', 0)}
+checking look 78
+{'self': (8.0, ('right_tip_left', 'right_camera'), 2), 'other': (445.9, ('right_link3', 'top_camera'), 24), 'backstop': (66.8, 'right_link1', 77), 'bowl': (101.8, 'right_tip_left', 7), 'rear_wall': (65.2, 'right_camera', 63), 'bread_body': (93.0, 'right_gripper', 0), 'table_body': (144.6, 'right_gripper', 0), 'table_pad': (92.3, 'right_tip_left', 0)}
+checking preclose 46
+{'self': (8.0, ('right_tip_left', 'right_camera'), 39), 'other': (453.8, ('right_link3', 'top_camera'), 45), 'backstop': (66.8, 'right_link1', 45), 'bowl': (93.8, 'right_tip_left', 7), 'rear_wall': (70.7, 'right_camera', 45), 'bread_body': (54.0, 'right_gripper', 0), 'table_body': (105.6, 'right_gripper', 0), 'table_pad': (53.3, 'right_tip_left', 0)}
+MODEL_GEOMETRY_OK

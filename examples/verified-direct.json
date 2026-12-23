@@ -1,0 +1,75 @@
+{
+  "calibration": "yambox02_20261118_q12_200_15",
+  "source": "rgbd",
+  "reason": "",
+  "frames": 180,
+  "complete_rgbd": 180,
+  "last": {
+    "top": {
+      "size": [
+        640,
+        480
+      ],
+      "id": "1d06c59526e6380cf62a94e525b3941fe291bea86c770e8f6aaec0916524bd37:top",
+      "valid_pct": 86.28,
+      "median_m": 0.9306,
+      "scale_m": 9.999999747378752e-05,
+      "color_n": 4488,
+      "depth_n": 4502,
+      "pair_delta_ms": 0.304
+    },
+    "left": {
+      "size": [
+        640,
+        480
+      ],
+      "id": "1d06c59526e6380cf62a94e525b3941fe291bea86c770e8f6aaec0916524bd37:left",
+      "valid_pct": 59.29,
+      "median_m": 0.6204,
+      "scale_m": 9.999999747378752e-05,
+      "color_n": 4487,
+      "depth_n": 4501,
+      "pair_delta_ms": 0.305
+    },
+    "right": {
+      "size": [
+        640,
+        480
+      ],
+      "id": "1d06c59526e6380cf62a94e525b3941fe291bea86c770e8f6aaec0916524bd37:right",
+      "valid_pct": 62.33,
+      "median_m": 0.3721,
+      "scale_m": 9.999999747378752e-05,
+      "color_n": 4485,
+      "depth_n": 4499,
+      "pair_delta_ms": 0.304
+    }
+  },
+  "request_ms_p50_p95": [
+    56.54,
+    125.84
+  ],
+  "cached_retries": 0,
+  "cross_camera_ms_p50_p95": [
+    22.02,
+    23.44
+  ],
+  "summary": {
+    "top": {
+      "camera_fps": 29.99,
+      "nonzero_pct_median": 87.15,
+      "ideal_range_pct_median": 0.0
+    },
+    "left": {
+      "camera_fps": 29.99,
+      "nonzero_pct_median": 59.83,
+      "ideal_range_pct_median": 18.12
+    },
+    "right": {
+      "camera_fps": 29.99,
+      "nonzero_pct_median": 60.27,
+      "ideal_range_pct_median": 36.17
+    }
+  },
+  "max_pair_delta_ms": 0.305
+}

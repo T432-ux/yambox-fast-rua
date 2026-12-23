@@ -1,0 +1,70 @@
+{
+  "harness": "76cde4285fe89b47512dc12028fde914704b1dfa",
+  "model": "Haodong082399/Fast-RUA-27B-RL",
+  "inference": {
+    "model": "rua-qwen38-27b",
+    "reasoning_effort": null,
+    "max_tokens": 256,
+    "tool_choice": "auto",
+    "request_timeout_s": 90,
+    "stream": false
+  },
+  "packet_sha256": "fe9599ed24928596a5f11d6ad2d3c91c90202f022c63d309663cc9db0803d8a9",
+  "task": "先用右手把右边的面包放到碗里然后复位右手，再用左手把左边面包放到碗里然后复位左手。复位指回到各自本次开始时的关节位置和夹爪开度。",
+  "feedback": "Both arms in starting position, no actions taken.",
+  "started_ns": 1797846710767983470,
+  "system": "You are Fast-RUA controlling a dual-arm YAM Box. Observe and decide the next single action.\nYou get a fresh set of three RGB cameras and a gridded detail of the head view. The head view\nis 640x480. The grid uses the original head pixel coordinates, x right, y down. Each wrist\nhas a different viewpoint. Read the scene and the user's instruction. Use the python tool\nwith exactly one literal call to the local proposal API. No imports, assignments or commentary.\nrobot.pickup_plan(arm, object_xy, destination_xy, restore=True) proposes picking a visible\nitem using arm ('right' or 'left'), placing it at a destination and returning to the arm's\ninitial measured pose and opening. Use pixel tuples (x, y) of integers in the original head\nview, inside the item and at the center of the destination receptacle. Do not use 0-1000\ncoordinates. The local skill fits depth and geometry, checks feasibility, and monitors\ncontact and lift. Do not pick something already in the destination. Propose only ONE arm.\nIf the whole task is already satisfied, call robot.verify(number_of_items_in_bowl).\nIf uncertain or there is no permitted move, use the finish tool with status stuck.\nYou cannot command joints. An accepted proposal needs independent validation before execution.",
+  "motion_sent": false,
+  "pictures": [
+    {
+      "caption": "head, 640 x 480",
+      "sha256": "8fc8513e0a05c6ca04ad463c52b74b9837a0c9c844cee667bc88718d4ff3c10a"
+    },
+    {
+      "caption": "left_wrist, 640 x 480",
+      "sha256": "98d0f8f7d3e3c8c5f5697835bbabc0e62f5a1b2b0ace3f7d8da867d68cc55fdc"
+    },
+    {
+      "caption": "right_wrist, 640 x 480",
+      "sha256": "b40eba5f856fd422f1dd43b38ad371d2c73d4cf2304dc6b096e3fcbf5257484b"
+    },
+    {
+      "caption": "head detail, grid in original head pixel coordinates",
+      "sha256": "5ed951863404da12f6bc29316bd8cace8c8b592c7389a693cd450444dc64d8b0"
+    }
+  ],
+  "request_sha256": "e71ad5ca2ba1b1ad83660bd98eb0dcc9e9954db9a196bac113693eb4d5597dec",
+  "seconds": 1.3563210389693268,
+  "usage": {
+    "prompt": 2123,
+    "completion": 56,
+    "cached": 762,
+    "reasoning": 0
+  },
+  "finish": "tool_calls",
+  "calls": [
+    {
+      "type": "function",
+      "function": {
+        "name": "python",
+        "arguments": "{\"code\":\"print(robot.pickup_plan('right', (426, 292), (333, 295), restore=True))\"}"
+      },
+      "id": "4K39BlUNHhcnd7oznrugHuYFsB3c2sJc"
+    }
+  ],
+  "proposal": {
+    "action": "pickup_plan",
+    "arm": "right",
+    "object_xy": [
+      426,
+      292
+    ],
+    "destination_xy": [
+      333,
+      295
+    ],
+    "restore": true,
+    "count": null
+  },
+  "finished_ns": 1797846712125171536
+}
